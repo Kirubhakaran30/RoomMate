@@ -1,0 +1,3265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoomMate – Room Expense Manager</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-hover: #4338CA;
+      --primary-light: #EEF2FF;
+      --primary-border: #C7D2FE;
+      --accent: #7C3AED;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-muted: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+      --success: #10B981;
+      --success-bg: #ECFDF5;
+      --success-text: #065F46;
+      --warning: #F59E0B;
+      --warning-bg: #FFFBEB;
+      --warning-text: #92400E;
+      --danger: #EF4444;
+      --danger-bg: #FEF2F2;
+      --danger-text: #991B1B;
+      --sidebar-width: 256px;
+      --topbar-height: 64px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+      --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* Layout */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform var(--transition);
+    }
+
+    .sidebar-header {
+      height: var(--topbar-height);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 10px 12px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-weight: 500;
+      transition: background var(--transition), color var(--transition);
+      text-align: left;
+      width: 100%;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-item svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .sidebar-footer {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .room-card-mini {
+      background: var(--surface-muted);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .room-card-mini-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .room-card-mini-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .room-card-mini-name {
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .room-card-mini-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Main Content */
+    .main-wrapper {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: var(--topbar-height);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .room-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background var(--transition);
+    }
+
+    .room-pill:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .room-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .main-content {
+      padding: 28px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 13.5px;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-muted);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #059669;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: #DC2626;
+    }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+      padding: 7px 10px;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12.5px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .icon-btn.danger:hover {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .card-body {
+      padding: 22px;
+    }
+
+    /* Grids */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition), transform var(--transition);
+    }
+
+    .kpi-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .kpi-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .kpi-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .kpi-icon.indigo { background: var(--primary-light); color: var(--primary); }
+    .kpi-icon.green { background: var(--success-bg); color: var(--success); }
+    .kpi-icon.amber { background: var(--warning-bg); color: var(--warning); }
+    .kpi-icon.purple { background: #F3E8FF; color: var(--accent); }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .kpi-meta {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .grid-3-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    /* Badges & Avatars */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-indigo { background: var(--primary-light); color: var(--primary); }
+    .badge-success { background: var(--success-bg); color: var(--success-text); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning-text); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-muted { background: var(--surface-muted); color: var(--text-secondary); }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #fff;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .avatar-sm { width: 28px; height: 28px; font-size: 11px; }
+    .avatar-lg { width: 44px; height: 44px; font-size: 15px; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #F8FAFC;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .form-error {
+      font-size: 12px;
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .segmented-btn {
+      flex: 1;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all var(--transition);
+    }
+
+    .segmented-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Participant Split List */
+    .split-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .split-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .split-row:last-child {
+      border-bottom: none;
+    }
+
+    .split-row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .split-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .split-amount-input {
+      width: 120px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .split-amount-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Filters bar */
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFC;
+      align-items: center;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+    }
+
+    .search-box input {
+      padding-left: 34px;
+    }
+
+    .filter-select {
+      width: auto;
+      min-width: 135px;
+    }
+
+    /* Charts */
+    .chart-box {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 13.5px;
+      max-width: 360px;
+      margin: 0 auto 18px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalIn 0.16s ease-out;
+    }
+
+    .modal-lg {
+      max-width: 680px;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.97) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 22px;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: #FAFBFC;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      min-width: 280px;
+      max-width: 380px;
+      background: var(--text);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      animation: toastIn 0.2s ease-out;
+    }
+
+    .toast.success { background: #065F46; }
+    .toast.error { background: #991B1B; }
+    .toast.warning { background: #92400E; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Settlement Suggestion Cards */
+    .settlement-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 12px;
+      transition: border-color var(--transition);
+    }
+
+    .settlement-item:hover {
+      border-color: var(--primary-border);
+    }
+
+    .settlement-flow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .arrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+      background: var(--primary-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Mobile Cards for Transactions */
+    .mobile-tx-list {
+      display: none;
+      padding: 14px;
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .mobile-tx-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      background: var(--surface);
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 35;
+    }
+
+    .sidebar-overlay.open {
+      display: block;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform var(--transition);
+    }
+
+    .swatch.selected {
+      border-color: var(--text);
+      transform: scale(1.12);
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-3-2, .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main-wrapper {
+        margin-left: 0;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .topbar {
+        padding: 0 16px;
+      }
+      .main-content {
+        padding: 18px 16px;
+      }
+      .room-pill-text {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .desktop-table-wrap {
+        display: none;
+      }
+      .mobile-tx-list {
+        display: flex;
+      }
+      .settlement-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <span>RoomMate</span>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-menu-btn" aria-label="Close menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <div class="nav-section-label">Overview</div>
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="members">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Members</span>
+          <span class="nav-badge" id="navMembersCount">0</span>
+        </button>
+
+        <div class="nav-section-label">Expenses</div>
+        <button class="nav-item" data-view="add-expense">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span>Add Expense</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Expense History</span>
+        </button>
+        <button class="nav-item" data-view="settlements">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>Split &amp; Settlements</span>
+        </button>
+
+        <div class="nav-section-label">Insights &amp; System</div>
+        <button class="nav-item" data-view="analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Analytics</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="room-card-mini">
+          <div class="room-card-mini-icon" id="sidebarRoomInitial">R</div>
+          <div class="room-card-mini-info">
+            <div class="room-card-mini-name" id="sidebarRoomName">Room 402</div>
+            <div class="room-card-mini-meta" id="sidebarRoomMeta">5 members · INR</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="mobile-menu-btn" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-title" id="topbarTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="room-pill" id="topbarRoomBtn" title="Room Settings">
+            <span class="room-pill-dot"></span>
+            <span class="room-pill-text" id="topbarRoomName">Room 402</span>
+          </button>
+          <button class="btn btn-primary btn-sm" id="quickAddExpenseBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Expense</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="grid-3-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Monthly Expense Trend</div>
+                  <div class="card-subtitle">Spending over the last 6 months</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-box"><canvas id="dashMonthlyChart"></canvas></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Category Breakdown</div>
+                  <div class="card-subtitle">Share of total room spending</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-box"><canvas id="dashCategoryChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Recent Transactions</div>
+                  <div class="card-subtitle">Latest recorded room expenses</div>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-nav="history">View all</button>
+              </div>
+              <div id="dashRecentTx"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Member Spending Summary</div>
+                  <div class="card-subtitle">Contributions vs actual share</div>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-nav="settlements">Settle up</button>
+              </div>
+              <div id="dashMemberSummary"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MEMBERS VIEW -->
+        <section id="view-members" class="view-section">
+          <div class="card" style="margin-bottom: 20px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Room Members</div>
+                <div class="card-subtitle" id="membersHeaderSub">Manage roommates and view individual balances</div>
+              </div>
+              <button class="btn btn-primary" id="openAddMemberBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                <span>Add Member</span>
+              </button>
+            </div>
+            <div id="membersContainer"></div>
+          </div>
+        </section>
+
+        <!-- ADD / EDIT EXPENSE VIEW -->
+        <section id="view-add-expense" class="view-section">
+          <div class="card" style="max-width: 840px; margin: 0 auto;">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="expenseFormTitle">Record New Expense</div>
+                <div class="card-subtitle">Split shared room costs equally or by custom amounts</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="resetExpenseFormBtn">Reset Form</button>
+            </div>
+            <div class="card-body">
+              <form id="expenseForm" novalidate>
+                <input type="hidden" id="expEditId" value="" />
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="expTitle">Expense Title *</label>
+                    <input type="text" id="expTitle" class="form-control" placeholder="e.g., Weekly Groceries, Electricity Bill" required />
+                    <div class="form-error" id="errExpTitle"></div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="expAmount">Amount (<span class="currency-code">INR</span>) *</label>
+                    <input type="number" id="expAmount" class="form-control tabular" placeholder="0.00" step="0.01" min="0.01" required />
+                    <div class="form-error" id="errExpAmount"></div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="expCategory">Category *</label>
+                    <select id="expCategory" class="form-control"></select>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="expPaidBy">Paid By *</label>
+                    <select id="expPaidBy" class="form-control"></select>
+                    <div class="form-error" id="errExpPaidBy"></div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="expDate">Date *</label>
+                    <input type="date" id="expDate" class="form-control" required />
+                    <div class="form-error" id="errExpDate"></div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">Payment Method *</label>
+                    <div class="segmented" id="expMethodGroup">
+                      <button type="button" class="segmented-btn active" data-value="UPI">UPI</button>
+                      <button type="button" class="segmented-btn" data-value="Cash">Cash</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group full">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:4px;">
+                      <label class="form-label">Split Type &amp; Participants *</label>
+                      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <div class="segmented" id="expSplitTypeGroup">
+                          <button type="button" class="segmented-btn active" data-value="equal">Equal Split</button>
+                          <button type="button" class="segmented-btn" data-value="custom">Custom Split</button>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="selectAllParticipantsBtn">Select All</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="distributeRemainingBtn" style="display:none;">Auto-Fill Remaining</button>
+                      </div>
+                    </div>
+                    <div class="split-list" id="expParticipantsList"></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; flex-wrap:wrap; gap:8px;">
+                      <div class="form-error" id="errExpSplits"></div>
+                      <div id="expSplitSummary" style="font-size:12.5px; color:var(--text-secondary); font-weight:600;" class="tabular"></div>
+                    </div>
+                  </div>
+
+                  <div class="form-group full">
+                    <label class="form-label" for="expNotes">Notes (Optional)</label>
+                    <textarea id="expNotes" class="form-control" rows="2" placeholder="Add bill reference, store name, or details..."></textarea>
+                  </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:22px; padding-top:16px; border-top:1px solid var(--border);">
+                  <button type="button" class="btn btn-secondary" id="cancelExpenseEditBtn" style="display:none;">Cancel Edit</button>
+                  <button type="submit" class="btn btn-primary" id="saveExpenseBtn">Save Expense</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- EXPENSE HISTORY VIEW -->
+        <section id="view-history" class="view-section">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Expense History</div>
+                <div class="card-subtitle" id="historyCountSub">All recorded room transactions</div>
+              </div>
+              <button class="btn btn-primary btn-sm" data-nav="add-expense">+ New Expense</button>
+            </div>
+            <div class="filters-bar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="filterSearch" class="form-control" placeholder="Search title, notes, payer..." />
+              </div>
+              <select id="filterCategory" class="form-control filter-select">
+                <option value="all">All Categories</option>
+              </select>
+              <select id="filterMember" class="form-control filter-select">
+                <option value="all">All Members</option>
+              </select>
+              <select id="filterMethod" class="form-control filter-select">
+                <option value="all">All Methods</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+              </select>
+              <input type="month" id="filterMonth" class="form-control" style="width:auto;" title="Filter by month" />
+              <select id="filterSort" class="form-control filter-select">
+                <option value="latest">Latest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="highest">Highest Amount</option>
+                <option value="lowest">Lowest Amount</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="clearFiltersBtn">Clear</button>
+            </div>
+            <div id="historyContainer"></div>
+          </div>
+        </section>
+
+        <!-- SPLIT & SETTLEMENTS VIEW -->
+        <section id="view-settlements" class="view-section">
+          <div class="kpi-grid" id="settlementKpis" style="grid-template-columns: repeat(3, minmax(0, 1fr));"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Member Net Balances</div>
+                  <div class="card-subtitle">Paid − Share + Settlements Paid − Settlements Received</div>
+                </div>
+              </div>
+              <div id="settlementBalancesList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Recommended Settlements</div>
+                  <div class="card-subtitle">Minimum transfers to clear all dues</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="openManualSettlementBtn">+ Record Payment</button>
+              </div>
+              <div class="card-body" id="suggestedSettlementsList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Settlement Payment History</div>
+                <div class="card-subtitle">Completed transfers (excluded from expense totals)</div>
+              </div>
+            </div>
+            <div id="settlementHistoryList"></div>
+          </div>
+        </section>
+
+        <!-- ANALYTICS VIEW -->
+        <section id="view-analytics" class="view-section">
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Spending Analytics</div>
+                <div class="card-subtitle">Interactive breakdown of room expenses</div>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <select id="analyticsPeriod" class="form-control" style="width:auto;">
+                  <option value="all">All Time</option>
+                  <option value="this_month">This Month</option>
+                  <option value="last_3">Last 3 Months</option>
+                  <option value="last_6">Last 6 Months</option>
+                  <option value="custom_month">Specific Month</option>
+                </select>
+                <input type="month" id="analyticsMonthInput" class="form-control" style="width:auto; display:none;" />
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="grid-3" id="analyticsInsights"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Monthly Expense Trends</div></div>
+              <div class="card-body"><div class="chart-box"><canvas id="anMonthlyChart"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Category-wise Spending</div></div>
+              <div class="card-body"><div class="chart-box"><canvas id="anCategoryChart"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Member Contributions vs Share</div></div>
+              <div class="card-body"><div class="chart-box"><canvas id="anMemberChart"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Payment Method &amp; Monthly Comparison</div></div>
+              <div class="card-body"><div class="chart-box"><canvas id="anMethodChart"></canvas></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section id="view-settings" class="view-section">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Room Configuration</div>
+                  <div class="card-subtitle">Customize your room identity and currency</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <form id="settingsForm">
+                  <div class="form-group" style="margin-bottom:16px;">
+                    <label class="form-label" for="setRoomName">Room Name</label>
+                    <input type="text" id="setRoomName" class="form-control" required />
+                  </div>
+                  <div class="form-group" style="margin-bottom:20px;">
+                    <label class="form-label" for="setCurrency">Currency</label>
+                    <select id="setCurrency" class="form-control">
+                      <option value="INR">INR (₹) – Indian Rupee</option>
+                      <option value="USD">USD ($) – US Dollar</option>
+                      <option value="EUR">EUR (€) – Euro</option>
+                      <option value="GBP">GBP (£) – British Pound</option>
+                      <option value="AED">AED (د.إ) – UAE Dirham</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Save Settings</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Data Backup &amp; Management</div>
+                  <div class="card-subtitle">Export, import, or reset local storage data</div>
+                </div>
+              </div>
+              <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
+                <button class="btn btn-secondary" id="exportCsvBtn" style="justify-content:flex-start;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Export Expenses as CSV</span>
+                </button>
+                <button class="btn btn-secondary" id="exportJsonBtn" style="justify-content:flex-start;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span>Export Full Backup (JSON)</span>
+                </button>
+                <label class="btn btn-secondary" style="justify-content:flex-start; cursor:pointer;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span>Import JSON Backup</span>
+                  <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+                </label>
+                <hr style="border:none; border-top:1px solid var(--border); margin:6px 0;" />
+                <button class="btn btn-secondary" id="resetDemoBtn" style="justify-content:flex-start; color:var(--warning-text);">
+                  <span>Reset to Sample Demo Data</span>
+                </button>
+                <button class="btn btn-danger" id="clearAllDataBtn" style="justify-content:flex-start;">
+                  <span>Clear All Application Data</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Member Modal -->
+  <div id="memberModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="memberModalTitle">Add Member</div>
+        <button class="icon-btn" data-close-modal="memberModal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="memberForm">
+        <div class="modal-body">
+          <input type="hidden" id="memberEditId" value="" />
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label" for="memberNameInput">Member Name *</label>
+            <input type="text" id="memberNameInput" class="form-control" placeholder="e.g., Kirubha" required />
+            <div class="form-error" id="errMemberName"></div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label" for="memberInitialsInput">Profile Initials (2 letters)</label>
+            <input type="text" id="memberInitialsInput" class="form-control" maxlength="2" placeholder="Auto-generated if blank" style="text-transform:uppercase;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Avatar Color</label>
+            <div class="color-swatches" id="memberColorSwatches"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="memberModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settlement Modal -->
+  <div id="settlementModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Record Settlement Payment</div>
+        <button class="icon-btn" data-close-modal="settlementModal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="settlementForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="setPaidBy">Paid By (Debtor) *</label>
+              <select id="setPaidBy" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setReceivedBy">Received By (Creditor) *</label>
+              <select id="setReceivedBy" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setAmount">Amount *</label>
+              <input type="number" id="setAmount" class="form-control tabular" step="0.01" min="0.01" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setDate">Date *</label>
+              <input type="date" id="setDate" class="form-control" required />
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Payment Method</label>
+              <div class="segmented" id="setMethodGroup">
+                <button type="button" class="segmented-btn active" data-value="UPI">UPI</button>
+                <button type="button" class="segmented-btn" data-value="Cash">Cash</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-error" id="errSettlement" style="margin-top:10px;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="settlementModal">Cancel</button>
+          <button type="submit" class="btn btn-success">Confirm Settlement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <div class="modal-title" id="confirmTitle">Confirm Action</div>
+        <button class="icon-btn" data-close-modal="confirmModal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'roommate_expense_manager_v1';
+      const CATEGORIES = ['Groceries', 'Food', 'Electricity', 'Water', 'Rent', 'Cleaning', 'Travel', 'Other'];
+      const CATEGORY_COLORS = {
+        Groceries: '#4F46E5',
+        Food: '#F59E0B',
+        Electricity: '#EAB308',
+        Water: '#06B6D4',
+        Rent: '#7C3AED',
+        Cleaning: '#10B981',
+        Travel: '#EC4899',
+        Other: '#64748B'
+      };
+      const AVATAR_COLORS = ['#4F46E5', '#7C3AED', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#EF4444', '#14B8A6'];
+      const CURRENCY_SYMBOLS = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'د.إ ' };
+
+      let state = {
+        settings: { roomName: 'Room 402 – Horizon', currency: 'INR' },
+        members: [],
+        expenses: [],
+        settlements: []
+      };
+
+      let currentView = 'dashboard';
+      let charts = {};
+      let confirmCallback = null;
+      let selectedMemberColor = AVATAR_COLORS[0];
+
+      // Utilities
+      const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      const toCents = (val) => Math.round((Number(val) || 0) * 100);
+      const fromCents = (cents) => Math.round(cents) / 100;
+      const round2 = (val) => Math.round((Number(val) + Number.EPSILON) * 100) / 100;
+
+      function formatMoney(amount) {
+        const sym = CURRENCY_SYMBOLS[state.settings.currency] || '₹';
+        const val = round2(amount);
+        const abs = Math.abs(val);
+        const formatted = abs.toLocaleString(state.settings.currency === 'INR' ? 'en-IN' : 'en-US', {
+          minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+          maximumFractionDigits: 2
+        });
+        return (val < 0 ? '-' : '') + sym + formatted;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function monthOffsetISO(offsetMonths, day = 10) {
+        const d = new Date();
+        d.setDate(1);
+        d.setMonth(d.getMonth() + offsetMonths);
+        const maxDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        const clampedDay = Math.min(day, maxDay);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+      }
+
+      function getInitials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return 'RM';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+
+      function getMember(id) {
+        return state.members.find((m) => m.id === id) || null;
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 3000);
+      }
+
+      function openConfirm(title, message, onConfirm, btnText = 'Delete') {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        const btn = document.getElementById('confirmActionBtn');
+        btn.textContent = btnText;
+        confirmCallback = onConfirm;
+        openModal('confirmModal');
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      // Demo Data
+      function createDemoData() {
+        const m1 = { id: 'm_kirubha', name: 'Kirubha', initials: 'KR', color: '#4F46E5' };
+        const m2 = { id: 'm_boopathy', name: 'Boopathy', initials: 'BP', color: '#7C3AED' };
+        const m3 = { id: 'm_sajin', name: 'Sajin', initials: 'SJ', color: '#0EA5E9' };
+        const m4 = { id: 'm_kabish', name: 'Kabish', initials: 'KB', color: '#10B981' };
+        const m5 = { id: 'm_arun', name: 'Arun', initials: 'AR', color: '#F59E0B' };
+        const allIds = [m1.id, m2.id, m3.id, m4.id, m5.id];
+
+        const eq = (amount, ids = allIds) => {
+          const totalCents = toCents(amount);
+          const base = Math.floor(totalCents / ids.length);
+          let rem = totalCents - base * ids.length;
+          return ids.map((memberId) => {
+            const extra = rem > 0 ? 1 : 0;
+            if (rem > 0) rem--;
+            return { memberId, amount: fromCents(base + extra) };
+          });
+        };
+
+        return {
+          settings: { roomName: 'Room 402 – Horizon', currency: 'INR' },
+          members: [m1, m2, m3, m4, m5],
+          expenses: [
+            {
+              id: 'exp_1', title: 'Monthly Room Rent', amount: 12500, category: 'Rent',
+              paidBy: m1.id, date: monthOffsetISO(0, 2), method: 'UPI', splitType: 'equal',
+              splits: eq(12500), notes: 'Shared 5-bed room rent'
+            },
+            {
+              id: 'exp_2', title: 'Supermarket Groceries', amount: 1850, category: 'Groceries',
+              paidBy: m2.id, date: monthOffsetISO(0, 5), method: 'UPI', splitType: 'equal',
+              splits: eq(1850), notes: 'Rice, oil, milk, vegetables'
+            },
+            {
+              id: 'exp_3', title: 'TNEB Electricity Bill', amount: 1420, category: 'Electricity',
+              paidBy: m1.id, date: monthOffsetISO(0, 7), method: 'UPI', splitType: 'equal',
+              splits: eq(1420), notes: 'Bi-monthly EB reading'
+            },
+            {
+              id: 'exp_4', title: 'Drinking Water Cans (12x)', amount: 480, category: 'Water',
+              paidBy: m3.id, date: monthOffsetISO(0, 9), method: 'Cash', splitType: 'equal',
+              splits: eq(480), notes: '20L Bisleri cans'
+            },
+            {
+              id: 'exp_5', title: 'Weekend Biryani & Dinner', amount: 1100, category: 'Food',
+              paidBy: m4.id, date: monthOffsetISO(0, 10), method: 'UPI', splitType: 'custom',
+              splits: [
+                { memberId: m1.id, amount: 250 },
+                { memberId: m2.id, amount: 250 },
+                { memberId: m3.id, amount: 200 },
+                { memberId: m4.id, amount: 400 }
+              ],
+              notes: 'Arun was out of town'
+            },
+            {
+              id: 'exp_6', title: 'Room Cleaning Supplies', amount: 350, category: 'Cleaning',
+              paidBy: m5.id, date: monthOffsetISO(-1, 18), method: 'Cash', splitType: 'equal',
+              splits: eq(350), notes: 'Detergent, mop & phenyl'
+            },
+            {
+              id: 'exp_7', title: 'Groceries & Snacks', amount: 2100, category: 'Groceries',
+              paidBy: m1.id, date: monthOffsetISO(-1, 12), method: 'UPI', splitType: 'equal',
+              splits: eq(2100), notes: 'DMart monthly stock'
+            },
+            {
+              id: 'exp_8', title: 'Gas & Kitchen Essentials', amount: 960, category: 'Food',
+              paidBy: m2.id, date: monthOffsetISO(-2, 20), method: 'UPI', splitType: 'equal',
+              splits: eq(960), notes: 'LPG cylinder refill'
+            }
+          ],
+          settlements: [
+            {
+              id: 'stl_1', paidBy: m5.id, receivedBy: m1.id, amount: 1500,
+              date: monthOffsetISO(0, 8), method: 'UPI'
+            }
+          ]
+        };
+      }
+
+      // Storage
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state = createDemoData();
+            saveState();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.members) && Array.isArray(parsed.expenses)) {
+            state = {
+              settings: parsed.settings || { roomName: 'Room 402 – Horizon', currency: 'INR' },
+              members: parsed.members,
+              expenses: parsed.expenses,
+              settlements: Array.isArray(parsed.settlements) ? parsed.settlements : []
+            };
+          } else {
+            state = createDemoData();
+            saveState();
+          }
+        } catch {
+          state = createDemoData();
+          saveState();
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      // Core Financial Calculations (exact cent arithmetic)
+      function computeBalances() {
+        const map = {};
+        state.members.forEach((m) => {
+          map[m.id] = {
+            member: m,
+            paidCents: 0,
+            shareCents: 0,
+            settlementPaidCents: 0,
+            settlementReceivedCents: 0,
+            expenseNetCents: 0,
+            netCents: 0
+          };
+        });
+
+        state.expenses.forEach((exp) => {
+          const amtCents = toCents(exp.amount);
+          if (map[exp.paidBy]) map[exp.paidBy].paidCents += amtCents;
+          (exp.splits || []).forEach((s) => {
+            if (map[s.memberId]) map[s.memberId].shareCents += toCents(s.amount);
+          });
+        });
+
+        state.settlements.forEach((st) => {
+          const amtCents = toCents(st.amount);
+          if (map[st.paidBy]) map[st.paidBy].settlementPaidCents += amtCents;
+          if (map[st.receivedBy]) map[st.receivedBy].settlementReceivedCents += amtCents;
+        });
+
+        Object.values(map).forEach((entry) => {
+          entry.expenseNetCents = entry.paidCents - entry.shareCents;
+          entry.netCents = entry.expenseNetCents + entry.settlementPaidCents - entry.settlementReceivedCents;
+        });
+
+        return map;
+      }
+
+      function computeSettlementSuggestions(balancesMap) {
+        const creditors = [];
+        const debtors = [];
+
+        Object.values(balancesMap).forEach((b) => {
+          if (b.netCents > 0) creditors.push({ id: b.member.id, cents: b.netCents });
+          else if (b.netCents < 0) debtors.push({ id: b.member.id, cents: Math.abs(b.netCents) });
+        });
+
+        creditors.sort((a, b) => b.cents - a.cents);
+        debtors.sort((a, b) => b.cents - a.cents);
+
+        const suggestions = [];
+
+        // First pass: exact-match pairs to minimize total transactions practically
+        for (let i = 0; i < debtors.length; i++) {
+          if (debtors[i].cents === 0) continue;
+          const matchIdx = creditors.findIndex((c) => c.cents === debtors[i].cents && c.cents > 0);
+          if (matchIdx !== -1) {
+            suggestions.push({
+              from: debtors[i].id,
+              to: creditors[matchIdx].id,
+              amount: fromCents(debtors[i].cents)
+            });
+            debtors[i].cents = 0;
+            creditors[matchIdx].cents = 0;
+          }
+        }
+
+        // Second pass: greedy largest-to-largest matching
+        let di = 0;
+        let ci = 0;
+        while (di < debtors.length && ci < creditors.length) {
+          if (debtors[di].cents === 0) { di++; continue; }
+          if (creditors[ci].cents === 0) { ci++; continue; }
+          const transfer = Math.min(debtors[di].cents, creditors[ci].cents);
+          suggestions.push({
+            from: debtors[di].id,
+            to: creditors[ci].id,
+            amount: fromCents(transfer)
+          });
+          debtors[di].cents -= transfer;
+          creditors[ci].cents -= transfer;
+        }
+
+        return suggestions;
+      }
+
+      // Navigation
+      function switchView(viewName) {
+        currentView = viewName;
+        document.querySelectorAll('.view-section').forEach((el) => el.classList.remove('active'));
+        const target = document.getElementById(`view-${viewName}`);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.view === viewName);
+        });
+
+        const titles = {
+          dashboard: 'Dashboard',
+          members: 'Members Management',
+          'add-expense': document.getElementById('expEditId').value ? 'Edit Expense' : 'Add Expense',
+          history: 'Expense History',
+          settlements: 'Split & Settlements',
+          analytics: 'Analytics',
+          settings: 'Settings'
+        };
+        document.getElementById('topbarTitle').textContent = titles[viewName] || 'RoomMate';
+
+        closeMobileSidebar();
+        renderCurrentView();
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('open');
+      }
+
+      function renderGlobalChrome() {
+        const roomName = state.settings.roomName || 'My Room';
+        document.getElementById('sidebarRoomName').textContent = roomName;
+        document.getElementById('topbarRoomName').textContent = roomName;
+        document.getElementById('sidebarRoomInitial').textContent = getInitials(roomName);
+        document.getElementById('sidebarRoomMeta').textContent = `${state.members.length} member${state.members.length === 1 ? '' : 's'} · ${state.settings.currency}`;
+        document.getElementById('navMembersCount').textContent = state.members.length;
+        document.querySelectorAll('.currency-code').forEach((el) => {
+          el.textContent = `${state.settings.currency} ${CURRENCY_SYMBOLS[state.settings.currency] || ''}`.trim();
+        });
+      }
+
+      function renderCurrentView() {
+        renderGlobalChrome();
+        if (currentView === 'dashboard') renderDashboard();
+        else if (currentView === 'members') renderMembers();
+        else if (currentView === 'add-expense') renderExpenseFormSelectors();
+        else if (currentView === 'history') renderHistory();
+        else if (currentView === 'settlements') renderSettlements();
+        else if (currentView === 'analytics') renderAnalytics();
+        else if (currentView === 'settings') renderSettings();
+      }
+
+      // Chart Helper
+      function renderChart(canvasId, config) {
+        if (charts[canvasId]) {
+          charts[canvasId].destroy();
+          delete charts[canvasId];
+        }
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        if (typeof window.Chart === 'undefined') {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '13px sans-serif';
+          ctx.fillText('Charts require Chart.js CDN connection', 20, 40);
+          return;
+        }
+        charts[canvasId] = new window.Chart(canvas, config);
+      }
+
+      function getMonthlySeries(expenses, monthsCount = 6) {
+        const now = new Date();
+        const buckets = [];
+        for (let i = monthsCount - 1; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+          buckets.push({ key, label, total: 0 });
+        }
+        expenses.forEach((e) => {
+          const key = (e.date || '').slice(0, 7);
+          const b = buckets.find((x) => x.key === key);
+          if (b) b.total = round2(b.total + Number(e.amount || 0));
+        });
+        return buckets;
+      }
+
+      function getCategoryTotals(expenses) {
+        const totals = {};
+        expenses.forEach((e) => {
+          totals[e.category] = round2((totals[e.category] || 0) + Number(e.amount || 0));
+        });
+        return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      }
+
+      // 1. DASHBOARD
+      function renderDashboard() {
+        const balances = computeBalances();
+        const suggestions = computeSettlementSuggestions(balances);
+        const totalAll = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const thisMonthKey = todayISO().slice(0, 7);
+        const totalMonth = state.expenses
+          .filter((e) => (e.date || '').startsWith(thisMonthKey))
+          .reduce((s, e) => s + Number(e.amount || 0), 0);
+        const memberCount = state.members.length;
+        const avgPerMember = memberCount ? totalAll / memberCount : 0;
+        const pendingCents = Object.values(balances).reduce((s, b) => s + (b.netCents > 0 ? b.netCents : 0), 0);
+
+        document.getElementById('dashboardKpis').innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Total Room Expenses</span>
+              <div class="kpi-icon indigo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            </div>
+            <div class="kpi-value tabular">${formatMoney(totalAll)}</div>
+            <div class="kpi-meta">${state.expenses.length} recorded transaction${state.expenses.length === 1 ? '' : 's'}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Expenses This Month</span>
+              <div class="kpi-icon purple"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            </div>
+            <div class="kpi-value tabular">${formatMoney(totalMonth)}</div>
+            <div class="kpi-meta">Avg ${formatMoney(avgPerMember)} / member overall</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Active Members</span>
+              <div class="kpi-icon green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            </div>
+            <div class="kpi-value tabular">${memberCount}</div>
+            <div class="kpi-meta">Sharing expenses in ${escapeHtml(state.settings.roomName)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Pending Settlements</span>
+              <div class="kpi-icon amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
+            </div>
+            <div class="kpi-value tabular">${formatMoney(fromCents(pendingCents))}</div>
+            <div class="kpi-meta">${suggestions.length} transfer${suggestions.length === 1 ? '' : 's'} to settle</div>
+          </div>
+        `;
+
+        const monthly = getMonthlySeries(state.expenses, 6);
+        renderChart('dashMonthlyChart', {
+          type: 'bar',
+          data: {
+            labels: monthly.map((m) => m.label),
+            datasets: [{
+              label: 'Expenses',
+              data: monthly.map((m) => m.total),
+              backgroundColor: '#4F46E5',
+              borderRadius: 6,
+              maxBarThickness: 38
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+
+        const cats = getCategoryTotals(state.expenses);
+        renderChart('dashCategoryChart', {
+          type: 'doughnut',
+          data: {
+            labels: cats.length ? cats.map((c) => c[0]) : ['No Data'],
+            datasets: [{
+              data: cats.length ? cats.map((c) => c[1]) : [1],
+              backgroundColor: cats.length ? cats.map((c) => CATEGORY_COLORS[c[0]] || '#64748B') : ['#E2E8F0'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, usePointStyle: true } }
+            }
+          }
+        });
+
+        // Recent Transactions
+        const recent = [...state.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+        const recentEl = document.getElementById('dashRecentTx');
+        if (!recent.length) {
+          recentEl.innerHTML = `<div class="empty-state"><h3>No expenses yet</h3><p>Add your first shared room expense to see activity here.</p></div>`;
+        } else {
+          recentEl.innerHTML = `<div class="table-wrap"><table>
+            <thead><tr><th>Expense</th><th>Paid By</th><th>Date</th><th style="text-align:right;">Amount</th></tr></thead>
+            <tbody>
+              ${recent.map((e) => {
+                const payer = getMember(e.paidBy);
+                return `<tr>
+                  <td>
+                    <div style="font-weight:600;">${escapeHtml(e.title)}</div>
+                    <span class="badge badge-muted" style="margin-top:3px;">${escapeHtml(e.category)} · ${escapeHtml(e.method)}</span>
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span class="avatar avatar-sm" style="background:${payer ? payer.color : '#64748B'}">${payer ? escapeHtml(payer.initials) : '?'}</span>
+                      <span>${payer ? escapeHtml(payer.name) : 'Unknown'}</span>
+                    </div>
+                  </td>
+                  <td style="color:var(--text-secondary);">${escapeHtml(e.date)}</td>
+                  <td class="tabular" style="text-align:right;font-weight:700;">${formatMoney(e.amount)}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table></div>`;
+        }
+
+        // Member Summary
+        const summaryEl = document.getElementById('dashMemberSummary');
+        const bList = Object.values(balances);
+        if (!bList.length) {
+          summaryEl.innerHTML = `<div class="empty-state"><h3>No members</h3><p>Add roommates to track shares.</p></div>`;
+        } else {
+          summaryEl.innerHTML = `<div class="table-wrap"><table>
+            <thead><tr><th>Member</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Balance</th></tr></thead>
+            <tbody>
+              ${bList.map((b) => {
+                const net = fromCents(b.netCents);
+                const badgeClass = net > 0 ? 'badge-success' : net < 0 ? 'badge-danger' : 'badge-muted';
+                const label = net > 0 ? `+${formatMoney(net)}` : net < 0 ? formatMoney(net) : 'Settled';
+                return `<tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span class="avatar avatar-sm" style="background:${b.member.color}">${escapeHtml(b.member.initials)}</span>
+                      <span style="font-weight:600;">${escapeHtml(b.member.name)}</span>
+                    </div>
+                  </td>
+                  <td class="tabular" style="text-align:right;">${formatMoney(fromCents(b.paidCents))}</td>
+                  <td style="text-align:right;"><span class="badge ${badgeClass} tabular">${label}</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table></div>`;
+        }
+      }
+
+      // 2. MEMBERS MANAGEMENT
+      function renderMembers() {
+        const balances = computeBalances();
+        const container = document.getElementById('membersContainer');
+        document.getElementById('membersHeaderSub').textContent =
+          `${state.members.length} member${state.members.length === 1 ? '' : 's'} sharing ${state.settings.roomName}`;
+
+        if (!state.members.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+              <h3>No Roommates Added</h3>
+              <p>Add your roommates to start recording and splitting shared expenses.</p>
+              <button class="btn btn-primary" onclick="document.getElementById('openAddMemberBtn').click()">Add First Member</button>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th style="text-align:right;">Total Paid</th>
+                  <th style="text-align:right;">Total Share</th>
+                  <th style="text-align:right;">Net Balance</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.values(balances).map((b) => {
+                  const net = fromCents(b.netCents);
+                  const statusBadge = net > 0
+                    ? `<span class="badge badge-success tabular">Gets ${formatMoney(net)}</span>`
+                    : net < 0
+                    ? `<span class="badge badge-danger tabular">Owes ${formatMoney(Math.abs(net))}</span>`
+                    : `<span class="badge badge-muted">Settled</span>`;
+                  return `<tr>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="avatar" style="background:${b.member.color}">${escapeHtml(b.member.initials)}</span>
+                        <div>
+                          <div style="font-weight:600;">${escapeHtml(b.member.name)}</div>
+                          <div style="font-size:12px;color:var(--text-muted);">ID: ${escapeHtml(b.member.initials)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="tabular" style="text-align:right;font-weight:600;">${formatMoney(fromCents(b.paidCents))}</td>
+                    <td class="tabular" style="text-align:right;">${formatMoney(fromCents(b.shareCents))}</td>
+                    <td style="text-align:right;">${statusBadge}</td>
+                    <td style="text-align:right;">
+                      <button class="icon-btn" title="Edit member" data-edit-member="${b.member.id}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      </button>
+                      <button class="icon-btn danger" title="Delete member" data-delete-member="${b.member.id}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                      </button>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function openMemberModal(memberId = null) {
+        const m = memberId ? getMember(memberId) : null;
+        document.getElementById('memberModalTitle').textContent = m ? 'Edit Member' : 'Add New Member';
+        document.getElementById('memberEditId').value = m ? m.id : '';
+        document.getElementById('memberNameInput').value = m ? m.name : '';
+        document.getElementById('memberInitialsInput').value = m ? m.initials : '';
+        document.getElementById('errMemberName').textContent = '';
+        selectedMemberColor = m ? m.color : AVATAR_COLORS[state.members.length % AVATAR_COLORS.length];
+        renderColorSwatches();
+        openModal('memberModal');
+      }
+
+      function renderColorSwatches() {
+        document.getElementById('memberColorSwatches').innerHTML = AVATAR_COLORS.map((c) =>
+          `<button type="button" class="swatch ${c === selectedMemberColor ? 'selected' : ''}" style="background:${c}" data-swatch="${c}"></button>`
+        ).join('');
+      }
+
+      // 3. ADD / EDIT EXPENSE FORM
+      function getSegmentedValue(groupId) {
+        const active = document.querySelector(`#${groupId} .segmented-btn.active`);
+        return active ? active.dataset.value : '';
+      }
+
+      function setSegmentedValue(groupId, value) {
+        document.querySelectorAll(`#${groupId} .segmented-btn`).forEach((b) => {
+          b.classList.toggle('active', b.dataset.value === value);
+        });
+      }
+
+      function renderExpenseFormSelectors(preserveState = false) {
+        const catSel = document.getElementById('expCategory');
+        const prevCat = catSel.value;
+        catSel.innerHTML = CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+        if (preserveState && prevCat) catSel.value = prevCat;
+
+        const paidSel = document.getElementById('expPaidBy');
+        const prevPaid = paidSel.value;
+        if (!state.members.length) {
+          paidSel.innerHTML = '<option value="">No members available</option>';
+        } else {
+          paidSel.innerHTML = state.members.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+          if (preserveState && prevPaid && getMember(prevPaid)) paidSel.value = prevPaid;
+        }
+
+        if (!document.getElementById('expDate').value) {
+          document.getElementById('expDate').value = todayISO();
+        }
+
+        renderParticipantsSplitUI();
+      }
+
+      function renderParticipantsSplitUI(presetSplits = null) {
+        const listEl = document.getElementById('expParticipantsList');
+        const splitType = getSegmentedValue('expSplitTypeGroup') || 'equal';
+        const distBtn = document.getElementById('distributeRemainingBtn');
+        distBtn.style.display = splitType === 'custom' ? 'inline-flex' : 'none';
+
+        if (!state.members.length) {
+          listEl.innerHTML = `<div style="padding:16px;text-align:center;color:var(--text-secondary);">Add members first to split expenses.</div>`;
+          updateSplitSummary();
+          return;
+        }
+
+        // Preserve existing checked/custom values if not preset
+        const existingChecked = new Set();
+        const existingAmounts = {};
+        if (!presetSplits) {
+          listEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+            if (cb.checked) existingChecked.add(cb.dataset.memberId);
+          });
+          listEl.querySelectorAll('.split-amount-input').forEach((inp) => {
+            existingAmounts[inp.dataset.memberId] = inp.value;
+          });
+        }
+
+        const hasExisting = existingChecked.size > 0 || Object.keys(existingAmounts).length > 0;
+
+        listEl.innerHTML = state.members.map((m) => {
+          let checked = true;
+          let customVal = '';
+          if (presetSplits) {
+            const found = presetSplits.find((s) => s.memberId === m.id);
+            checked = Boolean(found);
+            customVal = found ? found.amount : '';
+          } else if (hasExisting) {
+            checked = existingChecked.has(m.id);
+            customVal = existingAmounts[m.id] || '';
+          }
+
+          return `
+            <div class="split-row">
+              <label class="split-row-left">
+                <input type="checkbox" class="participant-cb" data-member-id="${m.id}" ${checked ? 'checked' : ''} />
+                <span class="avatar avatar-sm" style="background:${m.color}">${escapeHtml(m.initials)}</span>
+                <span style="font-weight:600;">${escapeHtml(m.name)}</span>
+              </label>
+              <div>
+                ${splitType === 'equal'
+                  ? `<span class="badge badge-indigo tabular equal-share-pill" data-share-for="${m.id}">—</span>`
+                  : `<input type="number" step="0.01" min="0" class="split-amount-input" data-member-id="${m.id}" value="${customVal}" placeholder="0.00" ${checked ? '' : 'disabled'} />`
+                }
+              </div>
+            </div>`;
+        }).join('');
+
+        updateSplitSummary();
+      }
+
+      function updateSplitSummary() {
+        const totalAmt = Number(document.getElementById('expAmount').value) || 0;
+        const totalCents = toCents(totalAmt);
+        const splitType = getSegmentedValue('expSplitTypeGroup') || 'equal';
+        const checkedCbs = [...document.querySelectorAll('#expParticipantsList .participant-cb:checked')];
+        const summaryEl = document.getElementById('expSplitSummary');
+
+        if (!checkedCbs.length) {
+          document.querySelectorAll('.equal-share-pill').forEach((el) => { el.textContent = formatMoney(0); });
+          summaryEl.textContent = '0 participants selected';
+          return;
+        }
+
+        if (splitType === 'equal') {
+          const count = checkedCbs.length;
+          const base = Math.floor(totalCents / count);
+          let rem = totalCents - base * count;
+          const checkedIds = new Set(checkedCbs.map((cb) => cb.dataset.memberId));
+
+          document.querySelectorAll('.equal-share-pill').forEach((el) => {
+            const id = el.dataset.shareFor;
+            if (!checkedIds.has(id)) {
+              el.textContent = formatMoney(0);
+              el.className = 'badge badge-muted tabular equal-share-pill';
+            } else {
+              const extra = rem > 0 ? 1 : 0;
+              if (rem > 0) rem--;
+              el.textContent = formatMoney(fromCents(base + extra));
+              el.className = 'badge badge-indigo tabular equal-share-pill';
+            }
+          });
+          summaryEl.textContent = `${count} selected · ${formatMoney(fromCents(Math.round(totalCents / count)))} / person`;
+        } else {
+          let allocCents = 0;
+          checkedCbs.forEach((cb) => {
+            const inp = document.querySelector(`.split-amount-input[data-member-id="${cb.dataset.memberId}"]`);
+            if (inp) allocCents += toCents(inp.value);
+          });
+          const diffCents = totalCents - allocCents;
+          if (diffCents === 0 && totalCents > 0) {
+            summaryEl.innerHTML = `<span style="color:var(--success-text);">Allocated: ${formatMoney(fromCents(allocCents))} (Exact match)</span>`;
+          } else {
+            summaryEl.innerHTML = `<span style="color:var(--warning-text);">Allocated: ${formatMoney(fromCents(allocCents))} · Remaining: ${formatMoney(fromCents(diffCents))}</span>`;
+          }
+        }
+      }
+
+      function resetExpenseForm() {
+        document.getElementById('expenseForm').reset();
+        document.getElementById('expEditId').value = '';
+        document.getElementById('expenseFormTitle').textContent = 'Record New Expense';
+        document.getElementById('saveExpenseBtn').textContent = 'Save Expense';
+        document.getElementById('cancelExpenseEditBtn').style.display = 'none';
+        document.getElementById('expDate').value = todayISO();
+        setSegmentedValue('expMethodGroup', 'UPI');
+        setSegmentedValue('expSplitTypeGroup', 'equal');
+        document.querySelectorAll('#expenseForm .form-error').forEach((e) => { e.textContent = ''; });
+        renderExpenseFormSelectors();
+        renderParticipantsSplitUI(state.members.map((m) => ({ memberId: m.id, amount: '' })));
+      }
+
+      function loadExpenseIntoForm(expId) {
+        const exp = state.expenses.find((e) => e.id === expId);
+        if (!exp) return;
+        switchView('add-expense');
+        document.getElementById('expEditId').value = exp.id;
+        document.getElementById('expenseFormTitle').textContent = 'Edit Expense';
+        document.getElementById('topbarTitle').textContent = 'Edit Expense';
+        document.getElementById('saveExpenseBtn').textContent = 'Update Expense';
+        document.getElementById('cancelExpenseEditBtn').style.display = 'inline-flex';
+        document.getElementById('expTitle').value = exp.title;
+        document.getElementById('expAmount').value = exp.amount;
+        document.getElementById('expCategory').value = exp.category;
+        document.getElementById('expPaidBy').value = exp.paidBy;
+        document.getElementById('expDate').value = exp.date;
+        document.getElementById('expNotes').value = exp.notes || '';
+        setSegmentedValue('expMethodGroup', exp.method || 'UPI');
+        setSegmentedValue('expSplitTypeGroup', exp.splitType || 'equal');
+        renderParticipantsSplitUI(exp.splits || []);
+      }
+
+      // 4. EXPENSE HISTORY
+      function renderHistory() {
+        const catSel = document.getElementById('filterCategory');
+        const prevCat = catSel.value || 'all';
+        catSel.innerHTML = `<option value="all">All Categories</option>` +
+          CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+        catSel.value = prevCat;
+
+        const memSel = document.getElementById('filterMember');
+        const prevMem = memSel.value || 'all';
+        memSel.innerHTML = `<option value="all">All Members</option>` +
+          state.members.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+        memSel.value = prevMem;
+
+        const q = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
+        const fCat = catSel.value;
+        const fMem = memSel.value;
+        const fMethod = document.getElementById('filterMethod').value;
+        const fMonth = document.getElementById('filterMonth').value;
+        const sortBy = document.getElementById('filterSort').value;
+
+        let list = state.expenses.filter((e) => {
+          if (fCat !== 'all' && e.category !== fCat) return false;
+          if (fMethod !== 'all' && e.method !== fMethod) return false;
+          if (fMonth && !(e.date || '').startsWith(fMonth)) return false;
+          if (fMem !== 'all') {
+            const inSplits = (e.splits || []).some((s) => s.memberId === fMem);
+            if (e.paidBy !== fMem && !inSplits) return false;
+          }
+          if (q) {
+            const payer = getMember(e.paidBy);
+            const hay = `${e.title} ${e.notes || ''} ${e.category} ${payer ? payer.name : ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (sortBy === 'oldest') return (a.date || '').localeCompare(b.date || '');
+          if (sortBy === 'highest') return Number(b.amount) - Number(a.amount);
+          if (sortBy === 'lowest') return Number(a.amount) - Number(b.amount);
+          return (b.date || '').localeCompare(a.date || '');
+        });
+
+        document.getElementById('historyCountSub').textContent =
+          `Showing ${list.length} of ${state.expenses.length} transaction${state.expenses.length === 1 ? '' : 's'}`;
+
+        const container = document.getElementById('historyContainer');
+        if (!list.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              <h3>No Matching Expenses</h3>
+              <p>Try adjusting your search or filters, or record a new room expense.</p>
+            </div>`;
+          return;
+        }
+
+        const tableHtml = `
+          <div class="table-wrap desktop-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Expense</th>
+                  <th>Category</th>
+                  <th>Paid By</th>
+                  <th>Participants</th>
+                  <th>Date</th>
+                  <th>Method</th>
+                  <th style="text-align:right;">Amount</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((e) => {
+                  const payer = getMember(e.paidBy);
+                  const partCount = (e.splits || []).length;
+                  return `<tr>
+                    <td>
+                      <div style="font-weight:600;">${escapeHtml(e.title)}</div>
+                      ${e.notes ? `<div style="font-size:12px;color:var(--text-muted);">${escapeHtml(e.notes)}</div>` : ''}
+                    </td>
+                    <td><span class="badge badge-indigo">${escapeHtml(e.category)}</span></td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="avatar avatar-sm" style="background:${payer ? payer.color : '#64748B'}">${payer ? escapeHtml(payer.initials) : '?'}</span>
+                        <span>${payer ? escapeHtml(payer.name) : 'Unknown'}</span>
+                      </div>
+                    </td>
+                    <td><span class="badge badge-muted">${partCount} member${partCount === 1 ? '' : 's'} (${e.splitType})</span></td>
+                    <td style="color:var(--text-secondary);white-space:nowrap;">${escapeHtml(e.date)}</td>
+                    <td><span class="badge ${e.method === 'UPI' ? 'badge-success' : 'badge-warning'}">${escapeHtml(e.method)}</span></td>
+                    <td class="tabular" style="text-align:right;font-weight:700;">${formatMoney(e.amount)}</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                      <button class="icon-btn" title="Edit" data-edit-exp="${e.id}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      </button>
+                      <button class="icon-btn danger" title="Delete" data-delete-exp="${e.id}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                      </button>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        const mobileHtml = `
+          <div class="mobile-tx-list">
+            ${list.map((e) => {
+              const payer = getMember(e.paidBy);
+              return `<div class="mobile-tx-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">
+                  <div>
+                    <div style="font-weight:700;">${escapeHtml(e.title)}</div>
+                    <div style="font-size:12px;color:var(--text-secondary);">${escapeHtml(e.date)} · ${escapeHtml(e.category)} · ${escapeHtml(e.method)}</div>
+                  </div>
+                  <div class="tabular" style="font-weight:700;font-size:16px;">${formatMoney(e.amount)}</div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);">
+                  <span style="font-size:12.5px;color:var(--text-secondary);">Paid by <strong>${payer ? escapeHtml(payer.name) : 'Unknown'}</strong></span>
+                  <div>
+                    <button class="btn btn-ghost btn-sm" data-edit-exp="${e.id}">Edit</button>
+                    <button class="btn btn-ghost btn-sm" style="color:var(--danger);" data-delete-exp="${e.id}">Delete</button>
+                  </div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+
+        container.innerHTML = tableHtml + mobileHtml;
+      }
+
+      // 5. SPLIT & SETTLEMENTS
+      function renderSettlements() {
+        const balances = computeBalances();
+        const suggestions = computeSettlementSuggestions(balances);
+        const totalExp = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const totalSettled = state.settlements.reduce((s, st) => s + Number(st.amount || 0), 0);
+        const pendingCents = Object.values(balances).reduce((s, b) => s + (b.netCents > 0 ? b.netCents : 0), 0);
+
+        document.getElementById('settlementKpis').innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Total Room Expenses</span></div>
+            <div class="kpi-value tabular">${formatMoney(totalExp)}</div>
+            <div class="kpi-meta">Reconciled across all shares</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Total Settled Payments</span></div>
+            <div class="kpi-value tabular" style="color:var(--success);">${formatMoney(totalSettled)}</div>
+            <div class="kpi-meta">${state.settlements.length} completed transfer${state.settlements.length === 1 ? '' : 's'}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Remaining to Settle</span></div>
+            <div class="kpi-value tabular" style="color:${pendingCents > 0 ? 'var(--warning)' : 'var(--success)'};">${formatMoney(fromCents(pendingCents))}</div>
+            <div class="kpi-meta">${suggestions.length} recommended payment${suggestions.length === 1 ? '' : 's'}</div>
+          </div>
+        `;
+
+        // Member Balances Table
+        const balListEl = document.getElementById('settlementBalancesList');
+        const bEntries = Object.values(balances);
+        if (!bEntries.length) {
+          balListEl.innerHTML = `<div class="empty-state"><h3>No members</h3><p>Add members to calculate balances.</p></div>`;
+        } else {
+          balListEl.innerHTML = `<div class="table-wrap"><table>
+            <thead><tr><th>Member</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Share</th><th style="text-align:right;">Net Balance</th></tr></thead>
+            <tbody>
+              ${bEntries.map((b) => {
+                const net = fromCents(b.netCents);
+                const badge = net > 0
+                  ? `<span class="badge badge-success tabular">Receives ${formatMoney(net)}</span>`
+                  : net < 0
+                  ? `<span class="badge badge-danger tabular">Pays ${formatMoney(Math.abs(net))}</span>`
+                  : `<span class="badge badge-muted">Settled</span>`;
+                return `<tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span class="avatar avatar-sm" style="background:${b.member.color}">${escapeHtml(b.member.initials)}</span>
+                      <span style="font-weight:600;">${escapeHtml(b.member.name)}</span>
+                    </div>
+                  </td>
+                  <td class="tabular" style="text-align:right;">${formatMoney(fromCents(b.paidCents))}</td>
+                  <td class="tabular" style="text-align:right;">${formatMoney(fromCents(b.shareCents))}</td>
+                  <td style="text-align:right;">${badge}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table></div>`;
+        }
+
+        // Suggested Settlements
+        const sugEl = document.getElementById('suggestedSettlementsList');
+        if (!suggestions.length) {
+          sugEl.innerHTML = `
+            <div class="empty-state" style="padding:28px 12px;">
+              <div class="empty-state-icon" style="background:var(--success-bg);color:var(--success);">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <h3>All Balances Settled!</h3>
+              <p>Everyone is square. No pending payments required.</p>
+            </div>`;
+        } else {
+          sugEl.innerHTML = suggestions.map((s) => {
+            const fromM = getMember(s.from);
+            const toM = getMember(s.to);
+            return `<div class="settlement-item">
+              <div class="settlement-flow">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="avatar avatar-sm" style="background:${fromM ? fromM.color : '#64748B'}">${fromM ? escapeHtml(fromM.initials) : '?'}</span>
+                  <strong>${fromM ? escapeHtml(fromM.name) : 'Unknown'}</strong>
+                </div>
+                <span class="arrow-pill">pays ${formatMoney(s.amount)} →</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="avatar avatar-sm" style="background:${toM ? toM.color : '#64748B'}">${toM ? escapeHtml(toM.initials) : '?'}</span>
+                  <strong>${toM ? escapeHtml(toM.name) : 'Unknown'}</strong>
+                </div>
+              </div>
+              <button class="btn btn-success btn-sm" data-settle-from="${s.from}" data-settle-to="${s.to}" data-settle-amt="${s.amount}">
+                Mark as Settled
+              </button>
+            </div>`;
+          }).join('');
+        }
+
+        // Settlement History
+        const histEl = document.getElementById('settlementHistoryList');
+        if (!state.settlements.length) {
+          histEl.innerHTML = `<div class="empty-state" style="padding:30px;"><h3>No Settlement Records</h3><p>When a roommate pays their dues, click "Mark as Settled" to log it here.</p></div>`;
+        } else {
+          const sorted = [...state.settlements].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          histEl.innerHTML = `<div class="table-wrap"><table>
+            <thead><tr><th>Paid By</th><th>Received By</th><th>Date</th><th>Method</th><th style="text-align:right;">Amount</th><th style="text-align:right;">Action</th></tr></thead>
+            <tbody>
+              ${sorted.map((st) => {
+                const fromM = getMember(st.paidBy);
+                const toM = getMember(st.receivedBy);
+                return `<tr>
+                  <td><strong>${fromM ? escapeHtml(fromM.name) : 'Unknown'}</strong></td>
+                  <td><strong>${toM ? escapeHtml(toM.name) : 'Unknown'}</strong></td>
+                  <td style="color:var(--text-secondary);">${escapeHtml(st.date)}</td>
+                  <td><span class="badge ${st.method === 'UPI' ? 'badge-success' : 'badge-warning'}">${escapeHtml(st.method)}</span></td>
+                  <td class="tabular" style="text-align:right;font-weight:700;color:var(--success-text);">${formatMoney(st.amount)}</td>
+                  <td style="text-align:right;">
+                    <button class="icon-btn danger" title="Remove settlement" data-delete-stl="${st.id}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table></div>`;
+        }
+      }
+
+      function openSettlementModal(fromId = '', toId = '', amount = '') {
+        if (state.members.length < 2) {
+          showToast('At least 2 members are required to record a settlement.', 'warning');
+          return;
+        }
+        const paidSel = document.getElementById('setPaidBy');
+        const recSel = document.getElementById('setReceivedBy');
+        const opts = state.members.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+        paidSel.innerHTML = opts;
+        recSel.innerHTML = opts;
+        paidSel.value = fromId || state.members[0].id;
+        recSel.value = toId || state.members[1].id;
+        document.getElementById('setAmount').value = amount || '';
+        document.getElementById('setDate').value = todayISO();
+        document.getElementById('errSettlement').textContent = '';
+        setSegmentedValue('setMethodGroup', 'UPI');
+        openModal('settlementModal');
+      }
+
+      // 6. ANALYTICS
+      function renderAnalytics() {
+        const period = document.getElementById('analyticsPeriod').value;
+        const customMonthEl = document.getElementById('analyticsMonthInput');
+        customMonthEl.style.display = period === 'custom_month' ? 'block' : 'none';
+
+        const now = new Date();
+        const thisMonth = todayISO().slice(0, 7);
+
+        let filtered = state.expenses.filter((e) => {
+          const d = e.date || '';
+          if (period === 'this_month') return d.startsWith(thisMonth);
+          if (period === 'custom_month') {
+            const cm = customMonthEl.value;
+            return cm ? d.startsWith(cm) : true;
+          }
+          if (period === 'last_3' || period === 'last_6') {
+            const months = period === 'last_3' ? 3 : 6;
+            const cutoff = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
+            const cutStr = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-01`;
+            return d >= cutStr;
+          }
+          return true;
+        });
+
+        const total = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const cats = getCategoryTotals(filtered);
+        const topCat = cats[0] ? `${cats[0][0]} (${formatMoney(cats[0][1])})` : '—';
+        const upiTotal = filtered.filter((e) => e.method === 'UPI').reduce((s, e) => s + Number(e.amount || 0), 0);
+        const cashTotal = total - upiTotal;
+
+        document.getElementById('analyticsInsights').innerHTML = `
+          <div style="padding:14px;background:var(--bg);border-radius:var(--radius-md);border:1px solid var(--border);">
+            <div style="font-size:12px;color:var(--text-secondary);">Filtered Total Spend</div>
+            <div class="tabular" style="font-size:22px;font-weight:700;margin-top:4px;">${formatMoney(total)}</div>
+          </div>
+          <div style="padding:14px;background:var(--bg);border-radius:var(--radius-md);border:1px solid var(--border);">
+            <div style="font-size:12px;color:var(--text-secondary);">Top Spending Category</div>
+            <div style="font-size:18px;font-weight:700;margin-top:6px;">${escapeHtml(topCat)}</div>
+          </div>
+          <div style="padding:14px;background:var(--bg);border-radius:var(--radius-md);border:1px solid var(--border);">
+            <div style="font-size:12px;color:var(--text-secondary);">UPI vs Cash</div>
+            <div class="tabular" style="font-size:16px;font-weight:700;margin-top:6px;">${formatMoney(upiTotal)} / ${formatMoney(cashTotal)}</div>
+          </div>
+        `;
+
+        const monthly = getMonthlySeries(filtered, 6);
+        renderChart('anMonthlyChart', {
+          type: 'line',
+          data: {
+            labels: monthly.map((m) => m.label),
+            datasets: [{
+              label: 'Monthly Spend',
+              data: monthly.map((m) => m.total),
+              borderColor: '#4F46E5',
+              backgroundColor: 'rgba(79,70,229,0.1)',
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+
+        renderChart('anCategoryChart', {
+          type: 'doughnut',
+          data: {
+            labels: cats.length ? cats.map((c) => c[0]) : ['No Data'],
+            datasets: [{
+              data: cats.length ? cats.map((c) => c[1]) : [1],
+              backgroundColor: cats.length ? cats.map((c) => CATEGORY_COLORS[c[0]] || '#64748B') : ['#E2E8F0'],
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // Member Paid vs Share for filtered expenses
+        const paidMap = {};
+        const shareMap = {};
+        state.members.forEach((m) => { paidMap[m.id] = 0; shareMap[m.id] = 0; });
+        filtered.forEach((e) => {
+          if (paidMap[e.paidBy] !== undefined) paidMap[e.paidBy] += Number(e.amount || 0);
+          (e.splits || []).forEach((s) => {
+            if (shareMap[s.memberId] !== undefined) shareMap[s.memberId] += Number(s.amount || 0);
+          });
+        });
+
+        renderChart('anMemberChart', {
+          type: 'bar',
+          data: {
+            labels: state.members.map((m) => m.name),
+            datasets: [
+              { label: 'Paid', data: state.members.map((m) => round2(paidMap[m.id])), backgroundColor: '#4F46E5', borderRadius: 5 },
+              { label: 'Share', data: state.members.map((m) => round2(shareMap[m.id])), backgroundColor: '#10B981', borderRadius: 5 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+
+        renderChart('anMethodChart', {
+          type: 'bar',
+          data: {
+            labels: ['UPI', 'Cash'],
+            datasets: [{
+              label: 'Amount',
+              data: [round2(upiTotal), round2(cashTotal)],
+              backgroundColor: ['#10B981', '#F59E0B'],
+              borderRadius: 6,
+              maxBarThickness: 56
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+      }
+
+      // 7. SETTINGS
+      function renderSettings() {
+        document.getElementById('setRoomName').value = state.settings.roomName || '';
+        document.getElementById('setCurrency').value = state.settings.currency || 'INR';
+      }
+
+      // Event Listeners
+      document.getElementById('openSidebarBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.add('open');
+        document.getElementById('sidebarOverlay').classList.add('open');
+      });
+      document.getElementById('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.nav));
+      });
+      document.getElementById('topbarRoomBtn').addEventListener('click', () => switchView('settings'));
+      document.getElementById('quickAddExpenseBtn').addEventListener('click', () => {
+        resetExpenseForm();
+        switchView('add-expense');
+      });
+
+      // Modal close buttons
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      document.getElementById('confirmActionBtn').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+        closeModal('confirmModal');
+      });
+
+      // Members Actions
+      document.getElementById('openAddMemberBtn').addEventListener('click', () => openMemberModal(null));
+      document.getElementById('memberColorSwatches').addEventListener('click', (e) => {
+        const sw = e.target.closest('[data-swatch]');
+        if (!sw) return;
+        selectedMemberColor = sw.dataset.swatch;
+        renderColorSwatches();
+      });
+
+      document.getElementById('memberForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('memberEditId').value;
+        const name = document.getElementById('memberNameInput').value.trim();
+        let initials = document.getElementById('memberInitialsInput').value.trim().toUpperCase();
+        const errEl = document.getElementById('errMemberName');
+        errEl.textContent = '';
+
+        if (!name) {
+          errEl.textContent = 'Member name is required.';
+          return;
+        }
+        const duplicate = state.members.some((m) => m.name.toLowerCase() === name.toLowerCase() && m.id !== editId);
+        if (duplicate) {
+          errEl.textContent = 'A member with this name already exists.';
+          return;
+        }
+        if (!initials) initials = getInitials(name);
+
+        if (editId) {
+          const m = getMember(editId);
+          if (m) {
+            m.name = name;
+            m.initials = initials;
+            m.color = selectedMemberColor;
+          }
+          showToast('Member updated.');
+        } else {
+          state.members.push({ id: uid('m'), name, initials, color: selectedMemberColor });
+          showToast(`${name} added to the room.`);
+        }
+        saveState();
+        closeModal('memberModal');
+        renderCurrentView();
+      });
+
+      document.getElementById('membersContainer').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-member]');
+        if (editBtn) return openMemberModal(editBtn.dataset.editMember);
+
+        const delBtn = e.target.closest('[data-delete-member]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteMember;
+          const m = getMember(id);
+          if (!m) return;
+          const hasRefs = state.expenses.some((exp) => exp.paidBy === id || (exp.splits || []).some((s) => s.memberId === id)) ||
+            state.settlements.some((st) => st.paidBy === id || st.receivedBy === id);
+          if (hasRefs) {
+            showToast(`Cannot delete ${m.name} because they are part of existing expenses or settlements.`, 'error');
+            return;
+          }
+          openConfirm('Delete Member', `Remove ${m.name} from ${state.settings.roomName}?`, () => {
+            state.members = state.members.filter((x) => x.id !== id);
+            saveState();
+            showToast(`${m.name} removed.`);
+            renderCurrentView();
+          });
+        }
+      });
+
+      // Segmented controls
+      ['expMethodGroup', 'expSplitTypeGroup', 'setMethodGroup'].forEach((gid) => {
+        document.getElementById(gid).addEventListener('click', (e) => {
+          const btn = e.target.closest('.segmented-btn');
+          if (!btn) return;
+          setSegmentedValue(gid, btn.dataset.value);
+          if (gid === 'expSplitTypeGroup') renderParticipantsSplitUI();
+        });
+      });
+
+      // Expense Form Interactions
+      document.getElementById('expAmount').addEventListener('input', updateSplitSummary);
+      document.getElementById('expParticipantsList').addEventListener('change', (e) => {
+        if (e.target.classList.contains('participant-cb')) {
+          const id = e.target.dataset.memberId;
+          const inp = document.querySelector(`.split-amount-input[data-member-id="${id}"]`);
+          if (inp) {
+            inp.disabled = !e.target.checked;
+            if (!e.target.checked) inp.value = '';
+          }
+          updateSplitSummary();
+        }
+      });
+      document.getElementById('expParticipantsList').addEventListener('input', (e) => {
+        if (e.target.classList.contains('split-amount-input')) updateSplitSummary();
+      });
+
+      document.getElementById('selectAllParticipantsBtn').addEventListener('click', () => {
+        const cbs = [...document.querySelectorAll('#expParticipantsList .participant-cb')];
+        const allChecked = cbs.every((c) => c.checked);
+        cbs.forEach((cb) => {
+          cb.checked = !allChecked;
+          const inp = document.querySelector(`.split-amount-input[data-member-id="${cb.dataset.memberId}"]`);
+          if (inp) {
+            inp.disabled = !cb.checked;
+            if (!cb.checked) inp.value = '';
+          }
+        });
+        updateSplitSummary();
+      });
+
+      document.getElementById('distributeRemainingBtn').addEventListener('click', () => {
+        const totalCents = toCents(document.getElementById('expAmount').value);
+        if (totalCents <= 0) return;
+        const checkedCbs = [...document.querySelectorAll('#expParticipantsList .participant-cb:checked')];
+        if (!checkedCbs.length) return;
+        const emptyInputs = [];
+        let usedCents = 0;
+        checkedCbs.forEach((cb) => {
+          const inp = document.querySelector(`.split-amount-input[data-member-id="${cb.dataset.memberId}"]`);
+          if (inp && inp.value !== '' && Number(inp.value) > 0) usedCents += toCents(inp.value);
+          else if (inp) emptyInputs.push(inp);
+        });
+        const targets = emptyInputs.length ? emptyInputs : checkedCbs.map((cb) => document.querySelector(`.split-amount-input[data-member-id="${cb.dataset.memberId}"]`));
+        const remCents = emptyInputs.length ? totalCents - usedCents : totalCents;
+        if (remCents < 0) {
+          showToast('Entered shares already exceed the total amount.', 'warning');
+          return;
+        }
+        const base = Math.floor(remCents / targets.length);
+        let rem = remCents - base * targets.length;
+        targets.forEach((inp) => {
+          const extra = rem > 0 ? 1 : 0;
+          if (rem > 0) rem--;
+          inp.value = fromCents(base + extra).toFixed(2);
+        });
+        updateSplitSummary();
+      });
+
+      document.getElementById('resetExpenseFormBtn').addEventListener('click', resetExpenseForm);
+      document.getElementById('cancelExpenseEditBtn').addEventListener('click', () => {
+        resetExpenseForm();
+        switchView('history');
+      });
+
+      document.getElementById('expenseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('#expenseForm .form-error').forEach((el) => { el.textContent = ''; });
+
+        const editId = document.getElementById('expEditId').value;
+        const title = document.getElementById('expTitle').value.trim();
+        const amount = round2(document.getElementById('expAmount').value);
+        const category = document.getElementById('expCategory').value;
+        const paidBy = document.getElementById('expPaidBy').value;
+        const date = document.getElementById('expDate').value;
+        const method = getSegmentedValue('expMethodGroup') || 'UPI';
+        const splitType = getSegmentedValue('expSplitTypeGroup') || 'equal';
+        const notes = document.getElementById('expNotes').value.trim();
+
+        let valid = true;
+        if (!title) {
+          document.getElementById('errExpTitle').textContent = 'Please enter an expense title.';
+          valid = false;
+        }
+        if (!(amount > 0)) {
+          document.getElementById('errExpAmount').textContent = 'Amount must be greater than zero.';
+          valid = false;
+        }
+        if (!paidBy || !getMember(paidBy)) {
+          document.getElementById('errExpPaidBy').textContent = 'Please select a valid payer.';
+          valid = false;
+        }
+        if (!date) {
+          document.getElementById('errExpDate').textContent = 'Please select a date.';
+          valid = false;
+        }
+
+        const checkedCbs = [...document.querySelectorAll('#expParticipantsList .participant-cb:checked')];
+        if (!checkedCbs.length) {
+          document.getElementById('errExpSplits').textContent = 'Select at least one participating member.';
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        const totalCents = toCents(amount);
+        let splits = [];
+
+        if (splitType === 'equal') {
+          const base = Math.floor(totalCents / checkedCbs.length);
+          let rem = totalCents - base * checkedCbs.length;
+          splits = checkedCbs.map((cb) => {
+            const extra = rem > 0 ? 1 : 0;
+            if (rem > 0) rem--;
+            return { memberId: cb.dataset.memberId, amount: fromCents(base + extra) };
+          });
+        } else {
+          let sumCents = 0;
+          for (const cb of checkedCbs) {
+            const inp = document.querySelector(`.split-amount-input[data-member-id="${cb.dataset.memberId}"]`);
+            const valCents = toCents(inp ? inp.value : 0);
+            if (valCents < 0) {
+              document.getElementById('errExpSplits').textContent = 'Custom split values cannot be negative.';
+              return;
+            }
+            sumCents += valCents;
+            splits.push({ memberId: cb.dataset.memberId, amount: fromCents(valCents) });
+          }
+          if (sumCents !== totalCents) {
+            document.getElementById('errExpSplits').textContent =
+              `Custom split total (${formatMoney(fromCents(sumCents))}) must equal expense amount (${formatMoney(amount)}).`;
+            return;
+          }
+        }
+
+        const record = {
+          id: editId || uid('exp'),
+          title,
+          amount,
+          category,
+          paidBy,
+          date,
+          method,
+          splitType,
+          splits,
+          notes
+        };
+
+        if (editId) {
+          const idx = state.expenses.findIndex((x) => x.id === editId);
+          if (idx !== -1) state.expenses[idx] = record;
+          showToast('Expense updated and balances recalculated.');
+        } else {
+          state.expenses.push(record);
+          showToast('Expense recorded!');
+        }
+
+        saveState();
+        resetExpenseForm();
+        switchView('history');
+      });
+
+      // History Filters & Actions
+      ['filterSearch', 'filterCategory', 'filterMember', 'filterMethod', 'filterMonth', 'filterSort'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', renderHistory);
+        document.getElementById(id).addEventListener('change', renderHistory);
+      });
+
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        document.getElementById('filterSearch').value = '';
+        document.getElementById('filterCategory').value = 'all';
+        document.getElementById('filterMember').value = 'all';
+        document.getElementById('filterMethod').value = 'all';
+        document.getElementById('filterMonth').value = '';
+        document.getElementById('filterSort').value = 'latest';
+        renderHistory();
+      });
+
+      document.getElementById('historyContainer').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-exp]');
+        if (editBtn) return loadExpenseIntoForm(editBtn.dataset.editExp);
+
+        const delBtn = e.target.closest('[data-delete-exp]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteExp;
+          const exp = state.expenses.find((x) => x.id === id);
+          if (!exp) return;
+          openConfirm('Delete Expense', `Delete "${exp.title}" (${formatMoney(exp.amount)})? All member balances will recalculate.`, () => {
+            state.expenses = state.expenses.filter((x) => x.id !== id);
+            saveState();
+            showToast('Expense deleted.');
+            renderCurrentView();
+          });
+        }
+      });
+
+      // Settlements Actions
+      document.getElementById('openManualSettlementBtn').addEventListener('click', () => openSettlementModal());
+      document.getElementById('suggestedSettlementsList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-settle-from]');
+        if (!btn) return;
+        openSettlementModal(btn.dataset.settleFrom, btn.dataset.settleTo, btn.dataset.settleAmt);
+      });
+
+      document.getElementById('settlementHistoryList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-delete-stl]');
+        if (!btn) return;
+        const id = btn.dataset.deleteStl;
+        openConfirm('Remove Settlement', 'Delete this settlement record? Outstanding balances will be restored.', () => {
+          state.settlements = state.settlements.filter((s) => s.id !== id);
+          saveState();
+          showToast('Settlement removed.');
+          renderCurrentView();
+        });
+      });
+
+      document.getElementById('settlementForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const paidBy = document.getElementById('setPaidBy').value;
+        const receivedBy = document.getElementById('setReceivedBy').value;
+        const amount = round2(document.getElementById('setAmount').value);
+        const date = document.getElementById('setDate').value;
+        const method = getSegmentedValue('setMethodGroup') || 'UPI';
+        const errEl = document.getElementById('errSettlement');
+        errEl.textContent = '';
+
+        if (!paidBy || !receivedBy || paidBy === receivedBy) {
+          errEl.textContent = 'Paid By and Received By must be two different members.';
+          return;
+        }
+        if (!(amount > 0)) {
+          errEl.textContent = 'Settlement amount must be greater than zero.';
+          return;
+        }
+        if (!date) {
+          errEl.textContent = 'Please select a date.';
+          return;
+        }
+
+        state.settlements.push({ id: uid('stl'), paidBy, receivedBy, amount, date, method });
+        saveState();
+        closeModal('settlementModal');
+        showToast('Settlement recorded!');
+        renderCurrentView();
+      });
+
+      // Analytics Filter
+      document.getElementById('analyticsPeriod').addEventListener('change', renderAnalytics);
+      document.getElementById('analyticsMonthInput').addEventListener('change', renderAnalytics);
+
+      // Settings & Import/Export
+      document.getElementById('settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('setRoomName').value.trim();
+        const currency = document.getElementById('setCurrency').value;
+        if (!name) {
+          showToast('Room name cannot be empty.', 'error');
+          return;
+        }
+        state.settings.roomName = name;
+        state.settings.currency = currency;
+        saveState();
+        renderGlobalChrome();
+        showToast('Room settings saved.');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const headers = ['Date', 'Title', 'Category', 'Paid By', 'Method', 'Split Type', 'Amount', 'Notes'];
+        const rows = state.expenses.map((e) => {
+          const payer = getMember(e.paidBy);
+          return [
+            e.date,
+            e.title,
+            e.category,
+            payer ? payer.name : 'Unknown',
+            e.method,
+            e.splitType,
+            e.amount,
+            e.notes || ''
+          ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+        });
+        const csv = [headers.join(','), ...rows].join('\n');
+        downloadFile(csv, 'roommate-expenses.csv', 'text/csv;charset=utf-8;');
+        showToast('Expenses exported as CSV.');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadFile(JSON.stringify(state, null, 2), 'roommate-backup.json', 'application/json');
+        showToast('Full backup exported as JSON.');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.expenses)) {
+              throw new Error('Invalid format');
+            }
+            state = {
+              settings: parsed.settings || { roomName: 'My Room', currency: 'INR' },
+              members: parsed.members,
+              expenses: parsed.expenses,
+              settlements: Array.isArray(parsed.settlements) ? parsed.settlements : []
+            };
+            saveState();
+            renderCurrentView();
+            showToast('Backup imported successfully.');
+          } catch {
+            showToast('Invalid JSON backup file.', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        openConfirm('Reset Demo Data', 'Replace current data with sample demo room data?', () => {
+          state = createDemoData();
+          saveState();
+          renderCurrentView();
+          showToast('Sample demo data restored.');
+        }, 'Reset Demo');
+      });
+
+      document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+        openConfirm('Clear All Data', 'Permanently delete all members, expenses, and settlements? This cannot be undone.', () => {
+          state = {
+            settings: { roomName: state.settings.roomName || 'My Room', currency: state.settings.currency || 'INR' },
+            members: [],
+            expenses: [],
+            settlements: []
+          };
+          saveState();
+          renderCurrentView();
+          showToast('All application data cleared.', 'warning');
+        }, 'Clear Everything');
+      });
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // Initialize
+      loadState();
+      renderCurrentView();
+    })();
+  </script>
+</body>
+</html>
